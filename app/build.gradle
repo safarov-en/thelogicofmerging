@@ -1,0 +1,118 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.kapt)
+}
+
+static def lastGitTag() {
+    def cmd = 'git describe --abbrev=0 --tags'
+    def process = cmd.execute()
+    def lastGitTag = process.text.trim()
+    return lastGitTag.replace('v', '')
+}
+
+static def countCommits() {
+    def cmd = ["bash", "-c", "git log \$(git describe --abbrev=0 --tags) --oneline | wc -l"]
+    def process = cmd.execute()
+    return Integer.parseInt(process.text.trim())
+}
+
+static def loadProperties(file) {
+    def properties = new Properties()
+    properties.load(file.newDataInputStream())
+    return properties
+}
+
+android {
+    namespace 'com.elkhan.thelogicofmerging'
+    compileSdk 36
+
+    signingConfigs {
+        def signFile = rootProject.file('key/keystore.properties')
+        def signProps = loadProperties(signFile)
+        sign {
+            keyAlias 'sign'
+            keyPassword signProps['keyPassword']
+            storePassword signProps['storePassword']
+            storeFile rootProject.file('key/keystore.jks')
+        }
+    }
+
+    defaultConfig {
+        applicationId "com.elkhan.thelogicofmerging"
+        minSdk 21
+        targetSdk 36
+        versionCode countCommits()
+        versionName lastGitTag()
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        archivesBaseName = "${rootProject.name}-${lastGitTag()}"
+    }
+
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.sign
+        }
+        debug {
+            debuggable true
+            minifyEnabled false
+            signingConfig signingConfigs.sign
+            buildConfigField "String", "AD_UNIT_ID", "\"demo-banner-yandex\""
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    flavorDimensions += "target"
+    productFlavors {
+        create("appGallery") {
+            dimension "target"
+            buildConfigField "String", "AD_UNIT_ID", "\"R-M-20590518-1\""
+        }
+        create("ruStore") {
+            dimension "target"
+            buildConfigField "String", "AD_UNIT_ID", "\"R-M-20590518-1\""
+        }
+    }
+}
+
+dependencies {
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.splashscreen
+    implementation libs.androidx.lifecycle.runtime.ktx
+
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.coroutines.android
+
+    implementation libs.toothpick.runtime
+    kapt libs.toothpick.compiler
+
+    implementation libs.material
+
+    implementation libs.mobileads
+
+    testImplementation libs.junit
+
+    implementation libs.bannerad
+
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.espresso.core
+}

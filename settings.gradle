@@ -1,0 +1,49 @@
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+def loadLocalProperties() {
+    def properties = new Properties()
+    def file = new File(rootDir, 'local.properties')
+    if (file.exists()) {
+        properties.load(file.newInputStream())
+    }
+    return properties
+}
+
+def localProperties = loadLocalProperties()
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            name = "GitHubPackages"
+            url = 'https://maven.pkg.github.com/Elshad98/bannerad'
+
+            credentials {
+                username = localProperties["github.username"]
+                password = localProperties["github.token"]
+            }
+        }
+        maven {
+            url = uri("https://ads.maven.yandex.net/")
+            content {
+                includeGroup("com.yandex.android")
+                includeGroupAndSubgroups("com.yandex.ads")
+            }
+        }
+    }
+}
+
+rootProject.name = "thelogicofmerging"
+include ':app'
